@@ -3,6 +3,12 @@ import { resolve } from 'path';
 import { defineConfig } from 'vite';
 import svgr from "vite-plugin-svgr";
 import tsconfigPaths from 'vite-tsconfig-paths';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const variablesUrl = pathToFileURL(path.resolve(process.cwd(), 'src/scss/variables')).href;
+const mixinsUrl = pathToFileURL(path.resolve(process.cwd(), 'src/scss/mixins')).href;
+
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -20,8 +26,8 @@ export default defineConfig({
     preprocessorOptions: {
       scss: {
         additionalData: `
-          @use "./src/scss/variables" as *;
-          @use "./src/scss/mixins";
+          @use "${variablesUrl}" as *;
+          @use "${mixinsUrl}";
         `,
       },
 
