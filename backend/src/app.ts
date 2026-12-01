@@ -9,14 +9,37 @@ import { DB_ADDRESS } from './config'
 import errorHandler from './middlewares/error-handler'
 import serveStatic from './middlewares/serverStatic'
 import routes from './routes'
+import { doubleCsrf } from 'csrf-csrf'
 
-const { PORT = 3000, ORIGIN_ALLOW } = process.env
+const { PORT = 3000, ORIGIN_ALLOW, CSRF_SECRET } = process.env
 const app = express()
+const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
+    getSecret: () => CSRF_SECRET ?? '',
+    getSessionIdentifier: (req) => {
+        return req.cookies?.access_token || 'guest'
+    },
+    cookieName: 'x-csrf-token',
+    cookieOptions: {
+        sameSite: 'lax',
+        path: '/',
+        secure: true,
+        httpOnly: true,
+    },
+
+    getCsrfTokenFromRequest: (req) => req.headers['x-csrf-token'],
+})
 
 app.use(cookieParser())
 
-app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }));
+app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }))
 // app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/auth/csrf-token', (req, res) => {
+    const csrfToken = generateCsrfToken(req, res)
+    res.json({ csrfToken })
+})
+
+app.use(doubleCsrfProtection)
 
 app.use(serveStatic(path.join(__dirname, 'public')))
 
