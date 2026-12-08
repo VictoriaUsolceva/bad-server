@@ -3,7 +3,7 @@ import { Types } from 'mongoose'
 import sanitizeHtml from 'sanitize-html';
 
 // eslint-disable-next-line no-useless-escape
-export const phoneRegExp = /^(\+\d+)?(?:\s|-?|\(?\d+\)?)+$/
+export const phoneRegExp = /^\+?[1-9][\d\s()-]{6,14}\d$/
 
 export enum PaymentType {
     Card = 'card',
@@ -36,7 +36,7 @@ export const validateOrderBody = celebrate({
         email: Joi.string().email().required().messages({
             'string.empty': 'Не указан email',
         }),
-        phone: Joi.string().required().pattern(phoneRegExp).messages({
+        phone: Joi.string().required().max(25).pattern(phoneRegExp).messages({
             'string.empty': 'Не указан телефон',
         }),
         address: Joi.string().required().custom((value) => sanitizeHtml(value)).messages({
