@@ -18,7 +18,7 @@ const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
     getSessionIdentifier: (req) => {
         return req.cookies?.access_token || 'guest'
     },
-    cookieName: 'x-csrf-token',
+    cookieName: '_csrf',
     cookieOptions: {
         sameSite: 'lax',
         path: '/',
