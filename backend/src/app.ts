@@ -45,8 +45,8 @@ app.use(doubleCsrfProtection)
 
 app.use(serveStatic(path.join(__dirname, 'public')))
 
-app.use(urlencoded({ extended: true }))
-app.use(json())
+app.use(urlencoded({ extended: true, limit: '100kb', parameterLimit: 100 }))
+app.use(json({ limit: '100kb' }))
 
 app.options('*', cors())
 app.use(
