@@ -10,6 +10,8 @@ import errorHandler from './middlewares/error-handler'
 import serveStatic from './middlewares/serverStatic'
 import routes from './routes'
 import { doubleCsrf } from 'csrf-csrf'
+import mongoSanitize from 'express-mongo-sanitize'
+import BadRequestError from './errors/bad-request-error'
 
 const { PORT = 3000, ORIGIN_ALLOW, CSRF_SECRET } = process.env
 const app = express()
@@ -47,6 +49,13 @@ app.use(urlencoded({ extended: true }))
 app.use(json())
 
 app.options('*', cors())
+app.use(
+    mongoSanitize({
+        onSanitize: ({ req, key }) => {
+            throw new BadRequestError('Недопустимые символы ')
+        },
+    })
+)
 app.use(routes)
 app.use(errors())
 app.use(errorHandler)
