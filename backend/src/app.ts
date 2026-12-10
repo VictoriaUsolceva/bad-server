@@ -7,7 +7,6 @@ import mongoose from 'mongoose'
 import path from 'path'
 import { DB_ADDRESS } from './config'
 import errorHandler from './middlewares/error-handler'
-import serveStatic from './middlewares/serverStatic'
 import routes from './routes'
 import { doubleCsrf } from 'csrf-csrf'
 import mongoSanitize from 'express-mongo-sanitize'
@@ -34,7 +33,8 @@ const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
 app.use(cookieParser())
 
 app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }))
-// app.use(express.static(path.join(__dirname, 'public')));
+
+app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/auth/csrf-token', (req, res) => {
     const csrfToken = generateCsrfToken(req, res)
@@ -42,8 +42,6 @@ app.get('/auth/csrf-token', (req, res) => {
 })
 
 app.use(doubleCsrfProtection)
-
-app.use(serveStatic(path.join(__dirname, 'public')))
 
 app.use(urlencoded({ extended: true, limit: '100kb', parameterLimit: 100 }))
 app.use(json({ limit: '100kb' }))
