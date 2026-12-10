@@ -84,13 +84,11 @@ orderSchema.pre('save', async function incrementOrderNumber(next) {
 
         order.orderNumber = counter.sequenceValue
     }
-
-    next()
 })
 
 orderSchema.post('save', async function updateUserStats(doc) {
     await User.findById(doc.customer).then(function updateUser(user) {
-        user?.orders.push(doc.id)
+        user?.orders.push(doc._id as Types.ObjectId)
         user?.calculateOrderStats()
     })
 })
