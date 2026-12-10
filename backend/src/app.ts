@@ -11,6 +11,7 @@ import routes from './routes'
 import { doubleCsrf } from 'csrf-csrf'
 import mongoSanitize from 'express-mongo-sanitize'
 import BadRequestError from './errors/bad-request-error'
+import { rateLimit } from 'express-rate-limit'
 
 const { PORT = 3000, ORIGIN_ALLOW, CSRF_SECRET } = process.env
 const app = express()
@@ -34,7 +35,7 @@ app.use(cookieParser())
 
 app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }))
 
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public')))
 
 app.get('/auth/csrf-token', (req, res) => {
     const csrfToken = generateCsrfToken(req, res)
@@ -51,6 +52,17 @@ app.use(
     mongoSanitize({
         onSanitize: ({ req, key }) => {
             throw new BadRequestError('Недопустимые символы ')
+        },
+    })
+)
+app.use(
+    rateLimit({
+        windowMs: 60 * 1000,
+        limit: 50,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: {
+            message: 'Слишком много запросов с вашего IP, попробуйте позже',
         },
     })
 )
