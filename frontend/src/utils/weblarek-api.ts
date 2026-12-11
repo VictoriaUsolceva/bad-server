@@ -33,6 +33,7 @@ export type ApiListResponse<Type> = {
 class Api {
     private readonly baseUrl: string
     protected options: RequestInit
+    protected csrfToken: string | null = null
 
     constructor(baseUrl: string, options: RequestInit = {}) {
         this.baseUrl = baseUrl
@@ -53,11 +54,38 @@ class Api {
                   )
     }
 
+    protected async getCsrfToken(): Promise<string> {
+        if (!this.csrfToken) {
+            const response = await fetch(`${this.baseUrl}/auth/csrf-token`, {
+                method: 'GET',
+                credentials: 'include',
+            })
+
+            if (!response.ok) {
+                throw new Error('Не удалось получить CSRF-токен')
+            }
+
+            const data: { csrfToken: string } = await response.json()
+            this.csrfToken = data.csrfToken
+        }
+
+        return this.csrfToken
+    }
+
     protected async request<T>(endpoint: string, options: RequestInit) {
         try {
+            const method = (options.method || 'GET').toUpperCase()
+            const headers = new Headers(options.headers)
+
+            if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+                headers.set('x-csrf-token', await this.getCsrfToken())
+            }
+
             const res = await fetch(`${this.baseUrl}${endpoint}`, {
                 ...this.options,
                 ...options,
+                headers,
+                credentials: 'include'
             })
             return await this.handleResponse<T>(res)
         } catch (error) {

@@ -114,7 +114,7 @@ const Filter = ({
                 setSelects({ ...selects, status })
             }
         }
-    }, [defaultValue])
+    }, [defaultValue, setSelects, selects])
 
     return (
         <Form

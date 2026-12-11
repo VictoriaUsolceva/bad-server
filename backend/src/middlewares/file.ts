@@ -1,7 +1,10 @@
-import { Request, Express } from 'express'
+/* eslint-disable no-undef */
+import { Request } from 'express'
 import multer, { FileFilterCallback } from 'multer'
 import { mkdirSync } from 'fs'
-import { join } from 'path'
+import path, { join } from 'path'
+import crypto from 'crypto'
+import BadRequestError from '../errors/bad-request-error'
 
 type DestinationCallback = (error: Error | null, destination: string) => void
 type FileNameCallback = (error: Error | null, filename: string) => void
@@ -29,7 +32,9 @@ const storage = multer.diskStorage({
         file: Express.Multer.File,
         cb: FileNameCallback
     ) => {
-        cb(null, file.originalname)
+        const ext = path.extname(file.originalname).toLowerCase()
+        const safeName = `${crypto.randomUUID()}${ext}`
+        cb(null, safeName)
     },
 })
 
@@ -42,15 +47,23 @@ const types = [
 ]
 
 const fileFilter = (
-    _req: Request,
+    req: Request,
     file: Express.Multer.File,
     cb: FileFilterCallback
 ) => {
+    const contentLength = Number(req.headers['content-length'])
+    if (contentLength && contentLength <= 2 * 1024) {
+        return cb(new BadRequestError('Размер файла должен быть больше 2 КБ'))
+    }
     if (!types.includes(file.mimetype)) {
-        return cb(null, false)
+        return cb(new BadRequestError('Недопустимый формат файла'))
     }
 
     return cb(null, true)
 }
 
-export default multer({ storage, fileFilter })
+export default multer({
+    storage,
+    fileFilter,
+    limits: { files: 1, fileSize: 10 * 1024 * 1024 },
+})

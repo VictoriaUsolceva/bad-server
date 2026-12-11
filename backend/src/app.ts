@@ -5,26 +5,65 @@ import 'dotenv/config'
 import express, { json, urlencoded } from 'express'
 import mongoose from 'mongoose'
 import path from 'path'
+import { doubleCsrf } from 'csrf-csrf'
+import mongoSanitize from 'express-mongo-sanitize'
+import { rateLimit } from 'express-rate-limit'
 import { DB_ADDRESS } from './config'
 import errorHandler from './middlewares/error-handler'
-import serveStatic from './middlewares/serverStatic'
 import routes from './routes'
+import BadRequestError from './errors/bad-request-error'
 
-const { PORT = 3000 } = process.env
+const { PORT = 3000, ORIGIN_ALLOW, CSRF_SECRET } = process.env
 const app = express()
+const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
+    getSecret: () => CSRF_SECRET ?? '',
+    getSessionIdentifier: (req) => req.cookies?.access_token || 'guest',
+    cookieName: '_csrf',
+    cookieOptions: {
+        sameSite: 'lax',
+        path: '/',
+        secure: true,
+        httpOnly: true,
+    },
+
+    getCsrfTokenFromRequest: (req) => req.headers['x-csrf-token'],
+})
 
 app.use(cookieParser())
 
-app.use(cors())
-// app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }));
-// app.use(express.static(path.join(__dirname, 'public')));
+app.use(cors({ origin: ORIGIN_ALLOW, credentials: true }))
 
-app.use(serveStatic(path.join(__dirname, 'public')))
+app.use(express.static(path.join(__dirname, 'public')))
 
-app.use(urlencoded({ extended: true }))
-app.use(json())
+app.get('/auth/csrf-token', (req, res) => {
+    const csrfToken = generateCsrfToken(req, res)
+    res.json({ csrfToken })
+})
+
+app.use(doubleCsrfProtection)
+
+app.use(urlencoded({ extended: true, limit: '100kb', parameterLimit: 100 }))
+app.use(json({ limit: '100kb' }))
 
 app.options('*', cors())
+app.use(
+    mongoSanitize({
+        onSanitize: () => {
+            throw new BadRequestError('Недопустимые символы ')
+        },
+    })
+)
+app.use(
+    rateLimit({
+        windowMs: 60 * 1000,
+        limit: 50,
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+        message: {
+            message: 'Слишком много запросов с вашего IP, попробуйте позже',
+        },
+    })
+)
 app.use(routes)
 app.use(errors())
 app.use(errorHandler)
