@@ -1,3 +1,4 @@
+/* eslint-disable no-undef */
 import { Request } from 'express'
 import multer, { FileFilterCallback } from 'multer'
 import { mkdirSync } from 'fs'

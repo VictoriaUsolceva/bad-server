@@ -5,21 +5,19 @@ import 'dotenv/config'
 import express, { json, urlencoded } from 'express'
 import mongoose from 'mongoose'
 import path from 'path'
+import { doubleCsrf } from 'csrf-csrf'
+import mongoSanitize from 'express-mongo-sanitize'
+import { rateLimit } from 'express-rate-limit'
 import { DB_ADDRESS } from './config'
 import errorHandler from './middlewares/error-handler'
 import routes from './routes'
-import { doubleCsrf } from 'csrf-csrf'
-import mongoSanitize from 'express-mongo-sanitize'
 import BadRequestError from './errors/bad-request-error'
-import { rateLimit } from 'express-rate-limit'
 
 const { PORT = 3000, ORIGIN_ALLOW, CSRF_SECRET } = process.env
 const app = express()
 const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
     getSecret: () => CSRF_SECRET ?? '',
-    getSessionIdentifier: (req) => {
-        return req.cookies?.access_token || 'guest'
-    },
+    getSessionIdentifier: (req) => req.cookies?.access_token || 'guest',
     cookieName: '_csrf',
     cookieOptions: {
         sameSite: 'lax',
@@ -50,7 +48,7 @@ app.use(json({ limit: '100kb' }))
 app.options('*', cors())
 app.use(
     mongoSanitize({
-        onSanitize: ({ req, key }) => {
+        onSanitize: () => {
             throw new BadRequestError('Недопустимые символы ')
         },
     })

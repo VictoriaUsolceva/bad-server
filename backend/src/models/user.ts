@@ -120,7 +120,7 @@ const userSchema = new mongoose.Schema<IUser, IUserModel, IUserMethods>(
 )
 
 // Возможно добавление хеша в контроллере регистрации
-userSchema.pre('save', async function hashingPassword(next) {
+userSchema.pre('save', async function hashingPassword() {
     if (this.isModified('password')) {
         this.password = md5(this.password)
     }

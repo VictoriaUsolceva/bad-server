@@ -72,7 +72,7 @@ const orderSchema: Schema = new Schema(
     { versionKey: false, timestamps: true }
 )
 
-orderSchema.pre('save', async function incrementOrderNumber(next) {
+orderSchema.pre('save', async function incrementOrderNumber() {
     const order = this
 
     if (order.isNew) {
